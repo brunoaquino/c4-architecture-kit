@@ -1,0 +1,39 @@
+@startuml 03-component-catalog-api
+!include <C4/C4_Component>
+
+LAYOUT_LEFT_RIGHT()
+
+title Components — Catalog API
+
+AddRelTag("async", $lineStyle = DashedLine(), $lineColor = "#2E8A9A", $textColor = "#2E8A9A", $legendText = "async")
+
+Person(apiOwner, "API Owner", "Publishes via API")
+Container_Ext(console, "Console", "TypeScript SPA", "Human UI")
+
+Container_Boundary(catalogApi, "Catalog API") {
+    Component(inventory, "Inventory Controller", "Spring Web", "HTTP surface for register, update, and lookup.")
+    Component(guard, "Boundary Guard", "Spring", "Rejects a runtime (gateway, MCP host) registered as part of Meridian.")
+    Component(ingest, "Spec Ingest", "Spring", "Parses OpenAPI and MCP manifests; writes versioned blobs.")
+    Component(owner, "Ownership Service", "Spring", "Owner, lifecycle, and classification.")
+    Component(repo, "Catalog Repository", "Spring Data", "Reads and writes catalog metadata.")
+    Component(events, "Event Publisher", "Spring", "Emits catalog.changed after a successful write.")
+}
+
+ContainerDb_Ext(db, "Catalog Database", "PostgreSQL", "Metadata")
+Container_Ext(store, "Spec Store", "S3-compatible", "Versioned blobs")
+Container_Ext(worker, "Conformance Worker", "Java 17", "Lint and diff")
+
+Rel(apiOwner, inventory, "HTTPS")
+Rel(console, inventory, "HTTPS")
+Rel(inventory, guard, "Asks: is this entry in context?")
+Rel(inventory, ingest, "Hands accepted payloads")
+Rel(inventory, owner, "Binds owner and lifecycle")
+Rel(inventory, events, "Publishes after write")
+Rel(owner, repo, "Persists ownership")
+Rel(guard, repo, "Reads existing classification")
+Rel(repo, db, "SQL")
+Rel(ingest, store, "Writes versioned blobs")
+Rel(events, worker, "catalog.changed", $tags = "async")
+
+SHOW_LEGEND()
+@enduml

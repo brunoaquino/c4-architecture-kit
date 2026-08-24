@@ -1,0 +1,22 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  diagrams:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Structurizr workspace
+        run: bash scripts/validate.sh
+      - name: Render C4-PlantUML
+        run: bash scripts/render.sh
+      - name: Rendered SVGs exist
+        run: |
+          test -s docs/diagrams/01-system-context.svg
+          test -s docs/diagrams/02-container.svg
+          test -s docs/diagrams/03-component-catalog-api.svg

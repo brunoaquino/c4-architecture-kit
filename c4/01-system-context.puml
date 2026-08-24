@@ -1,0 +1,40 @@
+@startuml 01-system-context
+!include <C4/C4_Context>
+
+LAYOUT_LEFT_RIGHT()
+
+title System context — Meridian
+
+AddRelTag("governs", $lineStyle = DashedLine(), $lineColor = "#1F6F8B", $textColor = "#1F6F8B", $legendText = "governs (catalog only)")
+AddRelTag("runtime", $lineStyle = DashedLine(), $lineColor = "#7A7A7A", $textColor = "#7A7A7A", $legendText = "runtime path (not Meridian)")
+
+Person(apiOwner, "API Owner", "Publishes OpenAPI, owns lifecycle")
+Person(platform, "Platform Engineer", "Registers MCP servers, reviews findings")
+Person(agentBuilder, "Agent Builder", "Looks up allowed MCP servers before wiring a host")
+
+System_Boundary(gov, "Governance control plane") {
+    System(meridian, "Meridian", "Inventory, ownership, and contract conformance for OpenAPI and MCP. Not on the request path.")
+}
+
+System_Ext(idp, "Corporate IdP", "OIDC issuer. Meridian is not an IdP.")
+System_Ext(git, "Spec Git", "Versioned OpenAPI and MCP manifests.")
+
+System_Boundary(runtime, "Runtime — outside this context") {
+    System_Ext(gateway, "API Gateway", "Routes live HTTP. Cataloged, not owned.")
+    System_Ext(mcpHost, "MCP Host", "Agent runtime. Executes tools. Out of Meridian.")
+    System_Ext(apis, "Governed HTTP APIs", "The services Meridian inventories. They are not Meridian.")
+}
+
+Rel(apiOwner, meridian, "Publishes specs and sets lifecycle")
+Rel(platform, meridian, "Registers MCP servers and reads findings")
+Rel(agentBuilder, meridian, "Lists allowed MCP servers")
+Rel(meridian, idp, "Validates tokens", "OIDC")
+Rel(meridian, git, "Reads contract versions", "HTTPS")
+Rel(meridian, apis, "Catalogs; never invokes", $tags = "governs")
+Rel(meridian, mcpHost, "Publishes allow-list; never executes", $tags = "governs")
+Rel(meridian, gateway, "May record the edge; does not route", $tags = "governs")
+Rel(gateway, apis, "Routes live traffic", $tags = "runtime")
+Rel(mcpHost, apis, "May call (host concern)", $tags = "runtime")
+
+SHOW_LEGEND()
+@enduml

@@ -1,0 +1,46 @@
+@startuml 02-container
+!include <C4/C4_Container>
+
+LAYOUT_TOP_DOWN()
+
+title Containers — Meridian
+
+AddRelTag("async", $lineStyle = DashedLine(), $lineColor = "#2E8A9A", $textColor = "#2E8A9A", $legendText = "async")
+
+Person(apiOwner, "API Owner", "Publishes OpenAPI")
+Person(platform, "Platform Engineer", "Registers MCP servers")
+Person(agentBuilder, "Agent Builder", "Reads the allow-list")
+
+System_Boundary(meridian, "Meridian") {
+    Container(console, "Console", "TypeScript SPA", "Human UI for inventory, ownership, and findings.")
+    Container(catalogApi, "Catalog API", "Java 17, Spring Boot", "Source of truth for inventory, ownership, and the context boundary.")
+    Container(mcpRegistry, "MCP Registry", "TypeScript", "MCP servers, tools, resources, deny-lists. Not an OpenAPI document.")
+    Container(worker, "Conformance Worker", "Java 17", "OpenAPI diff and MCP lint. Writes findings; does not block publish.")
+    ContainerDb(db, "Catalog Database", "PostgreSQL", "Ownership, lifecycle, findings.")
+    Container(store, "Spec Store", "S3-compatible", "Versioned OpenAPI documents and MCP manifests.")
+}
+
+System_Ext(idp, "Corporate IdP", "OIDC issuer")
+System_Ext(git, "Spec Git", "Contract versions")
+
+Rel(apiOwner, console, "Uses")
+Rel(platform, console, "Uses")
+Rel(agentBuilder, console, "Looks up allow-list")
+Rel(apiOwner, catalogApi, "Publishes via API", "HTTPS")
+Rel(platform, mcpRegistry, "Registers MCP contracts", "HTTPS")
+Rel(console, catalogApi, "Reads and writes catalog", "HTTPS")
+Rel(console, mcpRegistry, "Reads MCP inventory", "HTTPS")
+Rel(catalogApi, db, "Reads and writes metadata")
+Rel(catalogApi, store, "Stores spec versions")
+Rel(catalogApi, worker, "catalog.changed", $tags = "async")
+Rel(mcpRegistry, catalogApi, "Same ownership model", "HTTPS")
+Rel(mcpRegistry, store, "Stores MCP manifests")
+Rel(mcpRegistry, db, "Writes MCP metadata")
+Rel(worker, store, "Reads versions to lint")
+Rel(worker, db, "Writes findings")
+Rel(catalogApi, idp, "Validates tokens", "OIDC")
+Rel(mcpRegistry, idp, "Validates tokens", "OIDC")
+Rel(catalogApi, git, "Imports tagged specs", "HTTPS")
+
+SHOW_LEGEND()
+@enduml
